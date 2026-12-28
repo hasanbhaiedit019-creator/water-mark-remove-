@@ -261,7 +261,18 @@
       <div class="result-box" id="resultBox">
         <div class="result-head">
           <strong id="resultTitle">Cleaned Output</strong>
-          <a class="btn primary" id="dlBtn" download="cleaned_output">Download</a>
+          <div id="resultActions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <a class="btn primary" id="dlBtn" download="cleaned_output">Download</a>
+            <button type="button" class="btn primary" id="mp4Btn" style="display:none;">Convert &amp; Download MP4</button>
+          </div>
+        </div>
+        <div class="prog-box" id="mp4ProgBox" style="display:none;margin:0 0 12px;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;">
+            <span id="mp4ProgLabel">Converting WEBM → MP4…</span>
+            <span id="mp4ProgPct">0%</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" id="mp4BarFill"></div></div>
+          <div class="prog-msg" id="mp4ProgMsg">Preparing local FFmpeg engine…</div>
         </div>
         <div id="resultMedia"></div>
       </div>
@@ -335,6 +346,8 @@
 
   <video id="srcVideo" playsinline crossorigin="anonymous" style="display:none;"></video>
 
+  <script src="vendor/util.js"></script>
+  <script src="vendor/ffmpeg.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     const bg = $('bg'), mask = $('mask');
@@ -347,6 +360,12 @@
     let origFileName = 'cleaned';
     let currentObjUrl = null;
     let currentResultUrl = null;
+    let currentResultBlob = null;
+    let currentResultExt = 'png';
+    let cachedMp4Blob = null;
+    let cachedMp4Url = null;
+    let ffmpegInstance = null;
+    let ffmpegLoadingPromise = null;
     let tool = 'brush';
     let drawing = false;
     let start = null;
@@ -393,16 +412,70 @@
       $('runBtn').disabled = !on;
     }
 
+    const FFMPEG_CORE_BASE = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
+
+    function triggerDownload(url, filename) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    async function ensureLocalFFmpeg(onStatus) {
+      if (ffmpegInstance) return ffmpegInstance;
+      if (ffmpegLoadingPromise) return ffmpegLoadingPromise;
+
+      ffmpegLoadingPromise = (async () => {
+        if (onStatus) onStatus('Loading local FFmpeg converter (first time only)…', 6);
+        const { FFmpeg } = window.FFmpegWASM;
+        const { toBlobURL } = window.FFmpegUtil;
+        const ffmpeg = new FFmpeg();
+        const coreURL = await toBlobURL(`${FFMPEG_CORE_BASE}/ffmpeg-core.js`, 'text/javascript');
+        const wasmURL = await toBlobURL(`${FFMPEG_CORE_BASE}/ffmpeg-core.wasm`, 'application/wasm');
+        await ffmpeg.load({ coreURL, wasmURL });
+        ffmpegInstance = ffmpeg;
+        return ffmpeg;
+      })();
+
+      try {
+        return await ffmpegLoadingPromise;
+      } catch (err) {
+        ffmpegLoadingPromise = null;
+        throw err;
+      }
+    }
+
     function setResultBlob(blob, isVideo, filename) {
       if (currentResultUrl) URL.revokeObjectURL(currentResultUrl);
+      if (cachedMp4Url) { URL.revokeObjectURL(cachedMp4Url); cachedMp4Url = null; cachedMp4Blob = null; }
+      currentResultBlob = blob;
+      currentResultExt = (filename.split('.').pop() || (isVideo ? 'webm' : 'png')).toLowerCase();
       currentResultUrl = URL.createObjectURL(blob);
+
       const box = $('resultBox');
       const wrap = $('resultMedia');
       wrap.innerHTML = '';
       box.style.display = 'block';
+      $('mp4ProgBox').style.display = 'none';
+
       $('dlBtn').href = currentResultUrl;
       $('dlBtn').setAttribute('download', filename);
-      $('resultTitle').textContent = isVideo ? 'Cleaned Video Ready' : 'Cleaned Photo Ready';
+
+      if (isVideo && currentResultExt !== 'mp4') {
+        $('dlBtn').className = 'btn';
+        $('dlBtn').textContent = `Download ${currentResultExt.toUpperCase()} (Instant)`;
+        $('mp4Btn').style.display = 'inline-flex';
+        $('mp4Btn').disabled = false;
+        $('mp4Btn').textContent = 'Convert & Download MP4';
+        $('resultTitle').textContent = 'Cleaned Video Ready — Choose Format';
+      } else {
+        $('dlBtn').className = 'btn primary';
+        $('dlBtn').textContent = `Download ${currentResultExt.toUpperCase()}`;
+        $('mp4Btn').style.display = 'none';
+        $('resultTitle').textContent = isVideo ? 'Cleaned Video Ready' : 'Cleaned Photo Ready';
+      }
 
       if (isVideo) {
         const v = document.createElement('video');
@@ -417,6 +490,110 @@
       }
       box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
+
+    $('mp4Btn').onclick = async () => {
+      if (!currentResultBlob) return;
+      const mp4Name = `${origFileName}_clean.mp4`;
+
+      // Instant download if already converted once
+      if (cachedMp4Url) {
+        triggerDownload(cachedMp4Url, mp4Name);
+        return;
+      }
+
+      const btn = $('mp4Btn');
+      const progBox = $('mp4ProgBox');
+      const progLabel = $('mp4ProgLabel');
+      const progPct = $('mp4ProgPct');
+      const barFill = $('mp4BarFill');
+      const progMsg = $('mp4ProgMsg');
+
+      btn.disabled = true;
+      btn.textContent = 'Converting…';
+      progBox.style.display = 'block';
+      progLabel.textContent = `Converting ${currentResultExt.toUpperCase()} → MP4…`;
+      progPct.textContent = '2%';
+      barFill.style.width = '2%';
+      progMsg.textContent = 'Preparing local FFmpeg engine…';
+
+      const t0 = performance.now();
+      const elapsedTimer = setInterval(() => {
+        const sec = ((performance.now() - t0) / 1000).toFixed(1);
+        if (!progMsg.dataset.done) {
+          progMsg.textContent = `${progMsg.dataset.step || 'Converting locally…'} • ${sec}s elapsed`;
+        }
+      }, 250);
+      delete progMsg.dataset.done;
+      progMsg.dataset.step = 'Loading FFmpeg engine…';
+
+      try {
+        const { fetchFile } = window.FFmpegUtil;
+        const ffmpeg = await ensureLocalFFmpeg((msg, pct) => {
+          progMsg.dataset.step = msg;
+          progPct.textContent = `${pct}%`;
+          barFill.style.width = `${pct}%`;
+        });
+
+        const onProgress = ({ progress }) => {
+          const pct = Math.max(10, Math.min(98, Math.round(10 + (progress || 0) * 88)));
+          progPct.textContent = `${pct}%`;
+          barFill.style.width = `${pct}%`;
+          progMsg.dataset.step = 'Encoding H.264 + AAC MP4…';
+        };
+        ffmpeg.on('progress', onProgress);
+
+        const inName = `clean_in.${currentResultExt}`;
+        const outName = 'clean_out.mp4';
+        progMsg.dataset.step = 'Reading video into engine…';
+        await ffmpeg.writeFile(inName, await fetchFile(currentResultBlob));
+
+        progMsg.dataset.step = 'Encoding H.264 + AAC MP4…';
+        const args = [
+          '-i', inName,
+          '-c:v', 'libx264',
+          '-preset', 'ultrafast',
+          '-crf', '23',
+          '-pix_fmt', 'yuv420p',
+          '-c:a', 'aac',
+          '-b:a', '192k',
+          '-movflags', '+faststart',
+          outName,
+        ];
+        const code = await ffmpeg.exec(args);
+        ffmpeg.off('progress', onProgress);
+        if (code !== 0) throw new Error(`MP4 conversion failed (exit ${code}).`);
+
+        const data = await ffmpeg.readFile(outName);
+        await ffmpeg.deleteFile(inName).catch(() => {});
+        await ffmpeg.deleteFile(outName).catch(() => {});
+
+        cachedMp4Blob = new Blob([data.buffer], { type: 'video/mp4' });
+        cachedMp4Url = URL.createObjectURL(cachedMp4Blob);
+
+        clearInterval(elapsedTimer);
+        const totalSec = ((performance.now() - t0) / 1000).toFixed(1);
+        const mb = (cachedMp4Blob.size / 1024 / 1024).toFixed(2);
+        progMsg.dataset.done = '1';
+        progLabel.textContent = 'MP4 Ready!';
+        progPct.textContent = '100%';
+        barFill.style.width = '100%';
+        progMsg.textContent = `Converted in ${totalSec}s • ${mb} MB • Download started!`;
+        btn.disabled = false;
+        btn.textContent = 'Download MP4 (Ready)';
+
+        triggerDownload(cachedMp4Url, mp4Name);
+      } catch (err) {
+        clearInterval(elapsedTimer);
+        console.error(err);
+        progMsg.dataset.done = '1';
+        progLabel.textContent = 'Conversion Error';
+        progPct.textContent = '0%';
+        barFill.style.width = '0%';
+        progMsg.textContent = err.message || 'Could not convert to MP4. Try Download WEBM or ConvertX.';
+        btn.disabled = false;
+        btn.textContent = 'Retry Convert to MP4';
+      }
+    };
 
     function loadFile(file) {
       if (activeRecorder && activeRecorder.state === 'recording') {

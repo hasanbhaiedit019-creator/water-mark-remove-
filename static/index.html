@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Watermark Remover Studio — Photo & Video</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131823;
+      --panel-2: #192030;
+      --border: #252f45;
+      --text: #eef2ff;
+      --muted: #93a1be;
+      --accent: #6c8cff;
+      --accent-2: #38bdf8;
+      --danger: #f87171;
+      --success: #34d399;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 15% -10%, #17213d 0%, var(--bg) 45%);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 14, 20, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 800;
+    }
+    .badges {
+      display: flex;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .badge.ok { color: var(--success); border-color: rgba(52, 211, 153, 0.35); }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 18px;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 24px 32px;
+    }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; padding: 14px; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    button, select, input[type="range"] { font-family: inherit; }
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); background: #202a40; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.active {
+      background: rgba(108, 140, 255, 0.22);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      color: #07101f;
+      font-weight: 700;
+    }
+    .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn.danger { color: var(--danger); }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      min-height: 460px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      background: rgba(25, 32, 48, 0.35);
+    }
+    .dropzone.drag { border-color: var(--accent); background: rgba(108, 140, 255, 0.1); }
+    .dropzone h2 { margin: 12px 0 6px; font-size: 20px; }
+    .dropzone p { margin: 0; color: var(--muted); font-size: 14px; }
+    .stage-wrap {
+      position: relative;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      background: #07090d;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      min-height: 360px;
+      max-height: 68vh;
+    }
+    .canvas-stack {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+      user-select: none;
+      touch-action: none;
+    }
+    .canvas-stack canvas {
+      max-width: 100%;
+      max-height: 66vh;
+      width: auto;
+      height: auto;
+      display: block;
+    }
+    #maskCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .scrubber {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: var(--panel-2);
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .scrubber input { flex: 1; }
+    .sidebar h3 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #dce4f7;
+    }
+    .field label span { color: var(--accent-2); font-weight: 700; }
+    select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .progress-box {
+      display: none;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .bar-bg {
+      height: 8px;
+      background: #0d121d;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.2s ease;
+    }
+    .status-text { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .result-section {
+      display: none;
+      margin-top: 16px;
+    }
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .compare-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #07090d;
+      user-select: none;
+    }
+    .compare-wrap img {
+      display: block;
+      max-width: 100%;
+      max-height: 62vh;
+    }
+    .compare-after {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      width: 50%;
+      border-right: 2px solid var(--accent-2);
+    }
+    .compare-after img {
+      width: auto;
+      height: 100%;
+      max-width: none;
+    }
+    .result-video {
+      width: 100%;
+      max-height: 62vh;
+      border-radius: 12px;
+      background: #000;
+      border: 1px solid var(--border);
+    }
+    .meta-line {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 6px 0 0; }
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">W</div>
+      <div>
+        <div>Watermark Remover Studio</div>
+        <div style="font-size:11px;font-weight:500;color:var(--muted);">Photo & Video Cleaner • OpenCV + FFmpeg + Optional AI</div>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge" id="ffmpegBadge">FFmpeg: checking…</span>
+      <span class="badge" id="lamaBadge">LaMa AI: checking…</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <div class="toolbar">
+        <button class="btn" id="uploadBtn">Upload Photo / Video</button>
+        <input type="file" id="fileInput" accept="image/*,video/*" hidden />
+        <button class="btn active" data-tool="brush">Brush</button>
+        <button class="btn" data-tool="box">Box</button>
+        <button class="btn" data-tool="eraser">Eraser</button>
+        <button class="btn" id="undoBtn" disabled>Undo</button>
+        <button class="btn danger" id="clearBtn" disabled>Clear</button>
+        <button class="btn" id="autoBtn" disabled>Auto-Detect</button>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <div style="font-size:44px;opacity:0.9;">🖼️ 🎬</div>
+        <h2>Drop a photo or video here</h2>
+        <p>Supports PNG, JPG, WEBP, BMP, TIFF & MP4, MOV, MKV, WEBM, AVI</p>
+        <p style="margin-top:8px;font-size:12px;color:#7889aa;">Tip: Draw over the watermark with Brush or Box, or click Auto-Detect.</p>
+      </div>
+
+      <div class="stage-wrap" id="stageWrap">
+        <div class="canvas-stack" id="canvasStack">
+          <canvas id="bgCanvas"></canvas>
+          <canvas id="maskCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="scrubber" id="scrubber">
+        <span>Preview frame:</span>
+        <input type="range" id="timeSlider" min="0" max="1" step="0.05" value="0" />
+        <span id="timeLabel">0.0s</span>
+      </div>
+
+      <div class="meta-line" id="mediaMeta"></div>
+
+      <div class="result-section" id="resultSection">
+        <div class="result-header">
+          <strong>Cleaned Output</strong>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="compareHint" style="font-size:12px;color:var(--muted);display:none;">Drag slider to compare Before / After</span>
+            <a class="btn primary" id="downloadBtn" download>Download Clean File</a>
+          </div>
+        </div>
+        <div id="resultContainer"></div>
+        <div id="compareControl" style="display:none;margin-top:8px;">
+          <input type="range" id="compareSlider" min="0" max="100" value="50" style="width:100%;" />
+        </div>
+      </div>
+    </section>
+
+    <aside class="card sidebar">
+      <h3>Removal Settings</h3>
+
+      <div class="field">
+        <label>Method</label>
+        <select id="methodSelect">
+          <option value="hybrid">Hybrid (Telea + NS + Grain Match) — Best Default</option>
+          <option value="telea">Telea (Fast Marching)</option>
+          <option value="ns">Navier-Stokes (Edge Continuation)</option>
+          <option value="delogo">FFmpeg Delogo (Ultra-Fast Video Box)</option>
+          <option value="lama" id="lamaOption">AI LaMa (Optional Deep Learning)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Brush Size <span id="brushVal">26 px</span></label>
+        <input type="range" id="brushSize" min="6" max="120" value="26" />
+      </div>
+
+      <div class="field">
+        <label>Mask Padding (Dilate) <span id="dilateVal">3 px</span></label>
+        <input type="range" id="dilateRange" min="0" max="16" value="3" />
+      </div>
+
+      <div class="field">
+        <label>Edge Feather <span id="featherVal">5 px</span></label>
+        <input type="range" id="featherRange" min="0" max="20" value="5" />
+      </div>
+
+      <div class="field">
+        <label>Inpaint Radius <span id="radiusVal">5 px</span></label>
+        <input type="range" id="radiusRange" min="2" max="16" value="5" />
+      </div>
+
+      <div class="field" id="videoSmoothField" style="display:none;">
+        <label>Video Temporal Smooth <span id="smoothVal">0.30</span></label>
+        <input type="range" id="smoothRange" min="0" max="0.7" step="0.05" value="0.30" />
+      </div>
+
+      <div class="field">
+        <label>Auto-Detect Sensitivity <span id="sensVal">0.55</span></label>
+        <input type="range" id="sensRange" min="0.15" max="0.90" step="0.05" value="0.55" />
+        <label class="checkbox-row">
+          <input type="checkbox" id="fullScanCheck" />
+          Scan full frame (not just corners)
+        </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <h3>Quick Corner Preset</h3>
+      <div class="preset-grid">
+        <button class="btn" data-preset="top-left">Top-Left</button>
+        <button class="btn" data-preset="top-right">Top-Right</button>
+        <button class="btn" data-preset="bottom-left">Bottom-Left</button>
+        <button class="btn" data-preset="bottom-right">Bottom-Right</button>
+      </div>
+      <p class="hint">Adds a quick box in the selected corner — you can fine-tune with Brush or Eraser.</p>
+
+      <div class="divider"></div>
+
+      <button class="btn primary" id="processBtn" style="width:100%;padding:12px;font-size:14px;" disabled>
+        Remove Watermark
+      </button>
+
+      <div class="progress-box" id="progressBox">
+        <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;">
+          <span id="progLabel">Processing…</span>
+          <span id="progPct">0%</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+        <div class="status-text" id="progMsg"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const state = {
+      media: null,
+      tool: 'brush',
+      drawing: false,
+      startPt: null,
+      history: [],
+      boxes: [],
+      snapshotBeforeBox: null,
+      pollTimer: null,
+    };
+
+    const $ = id => document.getElementById(id);
+    const bgCanvas = $('bgCanvas');
+    const maskCanvas = $('maskCanvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    const maskCtx = maskCanvas.getContext('2d');
+
+    // Health check
+    fetch('/api/health').then(r => r.json()).then(h => {
+      $('ffmpegBadge').textContent = h.ffmpeg ? 'FFmpeg: Ready' : 'FFmpeg: Missing';
+      if (h.ffmpeg) $('ffmpegBadge').classList.add('ok');
+      $('lamaBadge').textContent = h.lama ? 'LaMa AI: Ready' : 'LaMa AI: Optional';
+      if (h.lama) $('lamaBadge').classList.add('ok');
+    }).catch(() => {});
+
+    // Slider bindings
+    const bindSlider = (id, outId, fmt = v => v) => {
+      $(id).addEventListener('input', () => { $(outId).textContent = fmt($(id).value); });
+    };
+    bindSlider('brushSize', 'brushVal', v => `${v} px`);
+    bindSlider('dilateRange', 'dilateVal', v => `${v} px`);
+    bindSlider('featherRange', 'featherVal', v => `${v} px`);
+    bindSlider('radiusRange', 'radiusVal', v => `${v} px`);
+    bindSlider('smoothRange', 'smoothVal', v => Number(v).toFixed(2));
+    bindSlider('sensRange', 'sensVal', v => Number(v).toFixed(2));
+
+    // Tool buttons
+    document.querySelectorAll('[data-tool]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.tool = btn.dataset.tool;
+      });
+    });
+
+    // Upload handling
+    $('uploadBtn').addEventListener('click', () => $('fileInput').click());
+    $('dropzone').addEventListener('click', () => $('fileInput').click());
+    $('fileInput').addEventListener('change', e => {
+      if (e.target.files[0]) uploadFile(e.target.files[0]);
+    });
+    ['dragenter', 'dragover'].forEach(ev => {
+      $('dropzone').addEventListener(ev, e => { e.preventDefault(); $('dropzone').classList.add('drag'); });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      $('dropzone').addEventListener(ev, e => { e.preventDefault(); $('dropzone').classList.remove('drag'); });
+    });
+    $('dropzone').addEventListener('drop', e => {
+      if (e.dataTransfer.files[0]) uploadFile(e.dataTransfer.files[0]);
+    });
+
+    async function uploadFile(file) {
+      $('mediaMeta').textContent = `Uploading ${file.name}…`;
+      try {
+        const res = await fetch(`/api/upload?filename=${encodeURIComponent(file.name)}`, {
+          method: 'POST',
+          body: file,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Upload failed');
+
+        state.media = data;
+        state.history = [];
+        state.boxes = [];
+        $('resultSection').style.display = 'none';
+        $('progressBox').style.display = 'none';
+        $('dropzone').style.display = 'none';
+        $('stageWrap').style.display = 'flex';
+        $('undoBtn').disabled = false;
+        $('clearBtn').disabled = false;
+        $('autoBtn').disabled = false;
+        $('processBtn').disabled = false;
+
+        const isVideo = data.type === 'video';
+        $('scrubber').style.display = isVideo ? 'flex' : 'none';
+        $('videoSmoothField').style.display = isVideo ? 'block' : 'none';
+        if (isVideo) {
+          $('timeSlider').max = Math.max(0.1, data.duration || 1);
+          $('timeSlider').value = 0;
+          $('timeLabel').textContent = '0.0s';
+        }
+        $('mediaMeta').textContent = isVideo
+          ? `${data.orig_name} • ${data.width}×${data.height} • ${data.fps} fps • ${data.duration}s • Audio: ${data.has_audio ? 'Yes' : 'No'}`
+          : `${data.orig_name} • ${data.width}×${data.height} • Image`;
+
+        await loadFrameToCanvas(data.frame_url, true);
+      } catch (err) {
+        $('mediaMeta').textContent = '';
+        alert(err.message);
+      }
+    }
+
+    function loadFrameToCanvas(url, resetMask) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          bgCanvas.width = img.naturalWidth;
+          bgCanvas.height = img.naturalHeight;
+          bgCtx.drawImage(img, 0, 0);
+          if (resetMask) {
+            maskCanvas.width = img.naturalWidth;
+            maskCanvas.height = img.naturalHeight;
+            maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+          }
+          resolve();
+        };
+        img.onerror = reject;
+        img.src = url + (url.includes('?') ? '&' : '?') + '_=' + Date.now();
+      });
+    }
+
+    let scrubTimer = null;
+    $('timeSlider').addEventListener('input', () => {
+      const t = Number($('timeSlider').value);
+      $('timeLabel').textContent = `${t.toFixed(1)}s`;
+      if (!state.media) return;
+      clearTimeout(scrubTimer);
+      scrubTimer = setTimeout(() => {
+        loadFrameToCanvas(`/api/frame?file_id=${state.media.file_id}&t=${t}`, false);
+      }, 150);
+    });
+
+    function canvasPoint(e) {
+      const rect = maskCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (maskCanvas.width / rect.width),
+        y: (clientY - rect.top) * (maskCanvas.height / rect.height),
+      };
+    }
+
+    function pushHistory() {
+      if (state.history.length >= 25) state.history.shift();
+      state.history.push(maskCtx.getImageData(0, 0, maskCanvas.width, maskCanvas.height));
+    }
+
+    function scaledBrush() {
+      const rect = maskCanvas.getBoundingClientRect();
+      const scale = maskCanvas.width / Math.max(1, rect.width);
+      return Number($('brushSize').value) * scale;
+    }
+
+    function drawStart(e) {
+      if (!state.media) return;
+      e.preventDefault();
+      pushHistory();
+      const pt = canvasPoint(e);
+      state.drawing = true;
+      state.startPt = pt;
+
+      if (state.tool === 'box') {
+        state.snapshotBeforeBox = maskCtx.getImageData(0, 0, maskCanvas.width, maskCanvas.height);
+        return;
+      }
+
+      maskCtx.save();
+      maskCtx.lineCap = 'round';
+      maskCtx.lineJoin = 'round';
+      maskCtx.lineWidth = scaledBrush();
+      if (state.tool === 'eraser') {
+        maskCtx.globalCompositeOperation = 'destination-out';
+        maskCtx.strokeStyle = 'rgba(0,0,0,1)';
+      } else {
+        maskCtx.globalCompositeOperation = 'source-over';
+        maskCtx.strokeStyle = 'rgba(255,70,90,0.72)';
+      }
+      maskCtx.beginPath();
+      maskCtx.moveTo(pt.x, pt.y);
+      maskCtx.lineTo(pt.x + 0.1, pt.y + 0.1);
+      maskCtx.stroke();
+      maskCtx.restore();
+    }
+
+    function drawMove(e) {
+      if (!state.drawing) return;
+      e.preventDefault();
+      const pt = canvasPoint(e);
+      if (state.tool === 'box') {
+        maskCtx.putImageData(state.snapshotBeforeBox, 0, 0);
+        const x = Math.min(state.startPt.x, pt.x);
+        const y = Math.min(state.startPt.y, pt.y);
+        const w = Math.abs(pt.x - state.startPt.x);
+        const h = Math.abs(pt.y - state.startPt.y);
+        maskCtx.fillStyle = 'rgba(255,70,90,0.58)';
+        maskCtx.fillRect(x, y, w, h);
+        maskCtx.strokeStyle = '#ff6b7d';
+        maskCtx.lineWidth = Math.max(2, maskCanvas.width / 350);
+        maskCtx.strokeRect(x, y, w, h);
+        return;
+      }
+      maskCtx.save();
+      maskCtx.lineCap = 'round';
+      maskCtx.lineJoin = 'round';
+      maskCtx.lineWidth = scaledBrush();
+      if (state.tool === 'eraser') {
+        maskCtx.globalCompositeOperation = 'destination-out';
+        maskCtx.strokeStyle = 'rgba(0,0,0,1)';
+      } else {
+        maskCtx.globalCompositeOperation = 'source-over';
+        maskCtx.strokeStyle = 'rgba(255,70,90,0.72)';
+      }
+      maskCtx.lineTo(pt.x, pt.y);
+      maskCtx.stroke();
+      maskCtx.restore();
+    }
+
+    function drawEnd(e) {
+      if (!state.drawing) return;
+      state.drawing = false;
+      state.snapshotBeforeBox = null;
+    }
+
+    maskCanvas.addEventListener('mousedown', drawStart);
+    maskCanvas.addEventListener('mousemove', drawMove);
+    window.addEventListener('mouseup', drawEnd);
+    maskCanvas.addEventListener('touchstart', drawStart, { passive: false });
+    maskCanvas.addEventListener('touchmove', drawMove, { passive: false });
+    window.addEventListener('touchend', drawEnd);
+
+    $('undoBtn').addEventListener('click', () => {
+      if (!state.history.length) return;
+      maskCtx.putImageData(state.history.pop(), 0, 0);
+    });
+
+    $('clearBtn').addEventListener('click', () => {
+      if (!state.media) return;
+      pushHistory();
+      maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+    });
+
+    // Quick corner presets
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!state.media) return;
+        pushHistory();
+        const w = maskCanvas.width, h = maskCanvas.height;
+        const bw = Math.round(w * 0.22), bh = Math.round(h * 0.12);
+        const mx = Math.round(w * 0.02), my = Math.round(h * 0.02);
+        const p = btn.dataset.preset;
+        let x = mx, y = my;
+        if (p === 'top-right') { x = w - bw - mx; y = my; }
+        if (p === 'bottom-left') { x = mx; y = h - bh - my; }
+        if (p === 'bottom-right') { x = w - bw - mx; y = h - bh - my; }
+        maskCtx.fillStyle = 'rgba(255,70,90,0.62)';
+        maskCtx.fillRect(x, y, bw, bh);
+      });
+    });
+
+    // Auto-detect
+    $('autoBtn').addEventListener('click', async () => {
+      if (!state.media) return;
+      const btn = $('autoBtn');
+      btn.disabled = true;
+      btn.textContent = 'Detecting…';
+      try {
+        const res = await fetch('/api/autodetect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            file_id: state.media.file_id,
+            sensitivity: Number($('sensRange').value),
+            full_scan: $('fullScanCheck').checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Auto-detect failed');
+        if (!data.masked_pixels) {
+          alert('No obvious static watermark detected. Try increasing sensitivity, checking "Scan full frame", or painting it manually.');
+          return;
+        }
+        pushHistory();
+        const img = new Image();
+        img.onload = () => { maskCtx.drawImage(img, 0, 0, maskCanvas.width, maskCanvas.height); };
+        img.src = data.mask_data_url;
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Auto-Detect';
+      }
+    });
+
+    function buildBinaryMaskDataUrl() {
+      const tmp = document.createElement('canvas');
+      tmp.width = maskCanvas.width;
+      tmp.height = maskCanvas.height;
+      const tctx = tmp.getContext('2d');
+      tctx.drawImage(maskCanvas, 0, 0);
+      const idata = tctx.getImageData(0, 0, tmp.width, tmp.height);
+      const d = idata.data;
+      let count = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] > 20) {
+          d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = 255;
+          count++;
+        } else {
+          d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; d[i + 3] = 255;
+        }
+      }
+      tctx.putImageData(idata, 0, 0);
+      return { count, dataUrl: tmp.toDataURL('image/png') };
+    }
+
+    $('processBtn').addEventListener('click', async () => {
+      if (!state.media) return;
+      const maskInfo = buildBinaryMaskDataUrl();
+      if (maskInfo.count === 0) {
+        alert('Please draw over the watermark, pick a corner preset, or click Auto-Detect first.');
+        return;
+      }
+
+      $('processBtn').disabled = true;
+      $('progressBox').style.display = 'block';
+      $('progLabel').textContent = 'Processing…';
+      $('progPct').textContent = '0%';
+      $('barFill').style.width = '2%';
+      $('progMsg').textContent = 'Submitting job…';
+
+      try {
+        const res = await fetch('/api/process', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            file_id: state.media.file_id,
+            method: $('methodSelect').value,
+            mask_data_url: maskInfo.dataUrl,
+            dilate: Number($('dilateRange').value),
+            feather: Number($('featherRange').value),
+            radius: Number($('radiusRange').value),
+            temporal_smooth: Number($('smoothRange').value),
+            sensitivity: Number($('sensRange').value),
+            full_scan: $('fullScanCheck').checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not start job');
+        pollJob(data.job_id);
+      } catch (err) {
+        $('progLabel').textContent = 'Error';
+        $('progMsg').textContent = err.message;
+        $('processBtn').disabled = false;
+      }
+    });
+
+    function pollJob(jobId) {
+      clearInterval(state.pollTimer);
+      state.pollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/job/${jobId}`);
+          const job = await res.json();
+          $('progPct').textContent = `${job.progress || 0}%`;
+          $('barFill').style.width = `${Math.max(2, job.progress || 0)}%`;
+          $('progMsg').textContent = job.message || '';
+
+          if (job.status === 'done') {
+            clearInterval(state.pollTimer);
+            $('progLabel').textContent = 'Done!';
+            $('processBtn').disabled = false;
+            showResult(job);
+          } else if (job.status === 'error') {
+            clearInterval(state.pollTimer);
+            $('progLabel').textContent = 'Failed';
+            $('processBtn').disabled = false;
+          }
+        } catch (err) {
+          clearInterval(state.pollTimer);
+          $('progLabel').textContent = 'Connection error';
+          $('processBtn').disabled = false;
+        }
+      }, 450);
+    }
+
+    function showResult(job) {
+      $('resultSection').style.display = 'block';
+      $('downloadBtn').href = job.output_url;
+      $('downloadBtn').setAttribute('download', job.output_name || 'clean_output');
+      const container = $('resultContainer');
+      container.innerHTML = '';
+
+      if (job.output_type === 'video') {
+        $('compareHint').style.display = 'none';
+        $('compareControl').style.display = 'none';
+        const v = document.createElement('video');
+        v.className = 'result-video';
+        v.controls = true;
+        v.src = job.output_url + '?_=' + Date.now();
+        container.appendChild(v);
+      } else {
+        $('compareHint').style.display = 'inline';
+        $('compareControl').style.display = 'block';
+        const wrap = document.createElement('div');
+        wrap.className = 'compare-wrap';
+        const before = document.createElement('img');
+        before.src = state.media.original_url;
+        const afterBox = document.createElement('div');
+        afterBox.className = 'compare-after';
+        const after = document.createElement('img');
+        after.src = job.output_url + '?_=' + Date.now();
+        afterBox.appendChild(after);
+        wrap.appendChild(before);
+        wrap.appendChild(afterBox);
+        container.appendChild(wrap);
+
+        const syncSize = () => {
+          after.style.width = `${before.clientWidth}px`;
+          after.style.height = `${before.clientHeight}px`;
+        };
+        before.onload = syncSize;
+        after.onload = syncSize;
+        $('compareSlider').value = 50;
+        afterBox.style.width = '50%';
+        $('compareSlider').oninput = () => {
+          syncSize();
+          afterBox.style.width = `${$('compareSlider').value}%`;
+        };
+      }
+      $('resultSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  </script>
+</body>
+</html>

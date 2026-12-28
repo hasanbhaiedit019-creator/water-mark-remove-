@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Watermark Remover Studio — Browser Photo Mode (GitHub Pages)</title>
+  <style>
+    :root {
+      --bg: #0b0e14; --panel: #131823; --panel-2: #192030; --border: #252f45;
+      --text: #eef2ff; --muted: #93a1be; --accent: #6c8cff; --accent-2: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% -10%, #17213d 0%, var(--bg) 45%);
+      color: var(--text); min-height: 100vh;
+    }
+    header {
+      padding: 14px 24px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); font-weight: 800; color: #07101f;
+    }
+    .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--border); padding: 5px 10px; border-radius: 99px; }
+    main { max-width: 1120px; margin: 22px auto; padding: 0 18px 36px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn.active { border-color: var(--accent); background: rgba(108, 140, 255, 0.22); }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #07101f; border: none;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .drop {
+      border: 2px dashed var(--border); border-radius: 12px; min-height: 360px;
+      display: grid; place-items: center; text-align: center; cursor: pointer; padding: 24px;
+    }
+    .stage {
+      display: none; justify-content: center; background: #07090d; border-radius: 12px;
+      border: 1px solid var(--border); overflow: hidden; padding: 6px;
+    }
+    .stack { position: relative; display: inline-block; line-height: 0; touch-action: none; }
+    .stack canvas { max-width: 100%; max-height: 68vh; width: auto; height: auto; display: block; }
+    #mask { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+    .note {
+      margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 13px;
+      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28); color: #cde7ff;
+    }
+    .ctrl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><div class="logo">W</div> Watermark Remover Studio (GitHub Pages Photo Mode)</div>
+    <div class="pill">100% Client-Side • Files Never Leave Your Browser</div>
+  </header>
+  <main>
+    <div class="card">
+      <div class="toolbar">
+        <button class="btn" id="openBtn">Open Photo</button>
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <button class="btn active" id="brushBtn">Brush</button>
+        <button class="btn" id="boxBtn">Box</button>
+        <button class="btn" id="clearBtn" disabled>Clear</button>
+        <button class="btn" id="resetBtn" disabled>Reset Original</button>
+        <label class="ctrl">Brush <input type="range" id="size" min="6" max="90" value="24" /></label>
+        <button class="btn primary" id="runBtn" disabled>Remove Watermark</button>
+        <a class="btn" id="dlBtn" style="display:none;" download="cleaned_photo.png">Download PNG</a>
+      </div>
+
+      <div class="drop" id="drop">
+        <div>
+          <div style="font-size:40px;">🖼️</div>
+          <h3 style="margin:10px 0 4px;">Drop a photo to clean right in your browser</h3>
+          <p style="margin:0;color:var(--muted);font-size:13px;">Paint over the watermark and click Remove Watermark.</p>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="stack">
+          <canvas id="bg"></canvas>
+          <canvas id="mask"></canvas>
+        </div>
+      </div>
+
+      <div class="note">
+        <strong>Need HD Video + Audio watermark removal or stronger OpenCV / AI LaMa inpainting?</strong><br />
+        Run this repository's <strong>GitHub Actions</strong> workflow (<code>Actions → Remove Watermark</code>) or open it in
+        <strong>GitHub Codespaces</strong> and run <code>python app.py --host 0.0.0.0 --port 8000</code>.
+      </div>
+    </div>
+  </main>
+  <script>
+    const $ = id => document.getElementById(id);
+    const bg = $('bg'), mask = $('mask');
+    const bctx = bg.getContext('2d'), mctx = mask.getContext('2d');
+    let origImageData = null, tool = 'brush', drawing = false, start = null, snap = null;
+
+    $('openBtn').onclick = () => $('fileInput').click();
+    $('drop').onclick = () => $('fileInput').click();
+    $('brushBtn').onclick = () => { tool = 'brush'; $('brushBtn').classList.add('active'); $('boxBtn').classList.remove('active'); };
+    $('boxBtn').onclick = () => { tool = 'box'; $('boxBtn').classList.add('active'); $('brushBtn').classList.remove('active'); };
+    $('fileInput').onchange = e => e.target.files[0] && load(e.target.files[0]);
+    $('drop').ondragover = e => e.preventDefault();
+    $('drop').ondrop = e => { e.preventDefault(); e.dataTransfer.files[0] && load(e.dataTransfer.files[0]); };
+
+    function load(file) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        bg.width = mask.width = img.naturalWidth;
+        bg.height = mask.height = img.naturalHeight;
+        bctx.drawImage(img, 0, 0);
+        origImageData = bctx.getImageData(0, 0, bg.width, bg.height);
+        mctx.clearRect(0, 0, mask.width, mask.height);
+        $('drop').style.display = 'none';
+        $('stage').style.display = 'flex';
+        $('clearBtn').disabled = $('resetBtn').disabled = $('runBtn').disabled = false;
+        $('dlBtn').style.display = 'none';
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    }
+
+    function pt(e) {
+      const r = mask.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: (cx - r.left) * (mask.width / r.width), y: (cy - r.top) * (mask.height / r.height) };
+    }
+    function brushPx() {
+      const r = mask.getBoundingClientRect();
+      return Number($('size').value) * (mask.width / Math.max(1, r.width));
+    }
+
+    mask.addEventListener('pointerdown', e => {
+      if (!origImageData) return;
+      drawing = true; start = pt(e);
+      if (tool === 'box') { snap = mctx.getImageData(0, 0, mask.width, mask.height); return; }
+      mctx.lineCap = mctx.lineJoin = 'round';
+      mctx.lineWidth = brushPx();
+      mctx.strokeStyle = 'rgba(255,70,90,0.72)';
+      mctx.beginPath(); mctx.moveTo(start.x, start.y); mctx.lineTo(start.x + 0.1, start.y + 0.1); mctx.stroke();
+    });
+    mask.addEventListener('pointermove', e => {
+      if (!drawing) return;
+      const p = pt(e);
+      if (tool === 'box') {
+        mctx.putImageData(snap, 0, 0);
+        mctx.fillStyle = 'rgba(255,70,90,0.6)';
+        mctx.fillRect(Math.min(start.x, p.x), Math.min(start.y, p.y), Math.abs(p.x - start.x), Math.abs(p.y - start.y));
+        return;
+      }
+      mctx.lineTo(p.x, p.y); mctx.stroke();
+    });
+    window.addEventListener('pointerup', () => { drawing = false; snap = null; });
+
+    $('clearBtn').onclick = () => mctx.clearRect(0, 0, mask.width, mask.height);
+    $('resetBtn').onclick = () => origImageData && bctx.putImageData(origImageData, 0, 0);
+
+    // Multi-pass harmonic diffusion inpainting with boundary priority
+    $('runBtn').onclick = () => {
+      if (!origImageData) return;
+      const w = bg.width, h = bg.height;
+      const img = bctx.getImageData(0, 0, w, h);
+      const md = mctx.getImageData(0, 0, w, h).data;
+      const isMask = new Uint8Array(w * h);
+      const known = new Uint8Array(w * h);
+      let remaining = 0;
+      for (let i = 0; i < w * h; i++) {
+        if (md[i * 4 + 3] > 20) { isMask[i] = 1; remaining++; } else { known[i] = 1; }
+      }
+      if (!remaining) { alert('Paint over the watermark first.'); return; }
+
+      const d = img.data;
+      // Fast inward onion-peel fill
+      const dirs = [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1];
+      let guard = 0;
+      while (remaining > 0 && guard++ < 500) {
+        const frontier = [];
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = y * w + x;
+            if (known[idx]) continue;
+            let sr = 0, sg = 0, sb = 0, cnt = 0;
+            for (let k = 0; k < dirs.length; k++) {
+              const ni = idx + dirs[k];
+              if (known[ni]) {
+                const off = ni * 4;
+                sr += d[off]; sg += d[off + 1]; sb += d[off + 2]; cnt++;
+              }
+            }
+            if (cnt > 0) frontier.push([idx, sr / cnt, sg / cnt, sb / cnt]);
+          }
+        }
+        if (!frontier.length) break;
+        for (const [idx, r, g, b] of frontier) {
+          const off = idx * 4;
+          d[off] = r; d[off + 1] = g; d[off + 2] = b; d[off + 3] = 255;
+          known[idx] = 1; remaining--;
+        }
+      }
+      // Smooth interior with 6 Jacobi relaxation passes to remove seams
+      const buf = new Float32Array(w * h * 3);
+      for (let i = 0; i < w * h; i++) {
+        buf[i * 3] = d[i * 4]; buf[i * 3 + 1] = d[i * 4 + 1]; buf[i * 3 + 2] = d[i * 4 + 2];
+      }
+      for (let pass = 0; pass < 8; pass++) {
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = y * w + x;
+            if (!isMask[idx]) continue;
+            const l = (idx - 1) * 3, r = (idx + 1) * 3, u = (idx - w) * 3, dn = (idx + w) * 3, c = idx * 3;
+            buf[c]     = (buf[l]     + buf[r]     + buf[u]     + buf[dn])     * 0.25;
+            buf[c + 1] = (buf[l + 1] + buf[r + 1] + buf[u + 1] + buf[dn + 1]) * 0.25;
+            buf[c + 2] = (buf[l + 2] + buf[r + 2] + buf[u + 2] + buf[dn + 2]) * 0.25;
+          }
+        }
+      }
+      for (let i = 0; i < w * h; i++) {
+        if (isMask[i]) {
+          d[i * 4] = buf[i * 3]; d[i * 4 + 1] = buf[i * 3 + 1]; d[i * 4 + 2] = buf[i * 3 + 2];
+        }
+      }
+      bctx.putImageData(img, 0, 0);
+      mctx.clearRect(0, 0, w, h);
+      $('dlBtn').href = bg.toDataURL('image/png');
+      $('dlBtn').style.display = 'inline-block';
+    };
+  </script>
+</body>
+</html>

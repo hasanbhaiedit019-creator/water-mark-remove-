@@ -1,0 +1,2 @@
+# Optional AI LaMa deep-learning inpainting (larger download: PyTorch + LaMa model)
+simple-lama-inpainting>=0.1.2

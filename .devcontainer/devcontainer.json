@@ -1,0 +1,16 @@
+{
+  "name": "Watermark Remover Studio",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {}
+  },
+  "postCreateCommand": "sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -r requirements.txt",
+  "postStartCommand": "echo 'Ready! Run: python app.py --host 0.0.0.0 --port 8000'",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "Watermark Remover Studio UI",
+      "onAutoForward": "openBrowser"
+    }
+  }
+}

@@ -1,0 +1,173 @@
+name: Remove Watermark (Photo & Video)
+
+on:
+  workflow_dispatch:
+    inputs:
+      media_url:
+        description: "Optional direct download URL (photo or video). Leave blank to process files in input/ folder."
+        required: false
+        default: ""
+        type: string
+      method:
+        description: "Watermark removal algorithm"
+        required: true
+        default: "hybrid"
+        type: choice
+        options:
+          - hybrid
+          - delogo
+          - telea
+          - ns
+          - lama
+      preset:
+        description: "Quick corner/position preset (leave 'none' if using custom boxes or auto-detect)"
+        required: true
+        default: "none"
+        type: choice
+        options:
+          - "none"
+          - bottom-right
+          - bottom-left
+          - top-right
+          - top-left
+          - bottom-center
+          - top-center
+      boxes:
+        description: "Custom boxes x,y,w,h (pixels, 0..1 normalized, or %). Separate multiple with ';'"
+        required: false
+        default: ""
+        type: string
+      auto_detect:
+        description: "Auto-detect watermark (edge/bright for photo; static temporal logo for video)"
+        required: true
+        default: true
+        type: boolean
+      full_scan:
+        description: "Auto-detect across entire frame (unchecked = corners only)"
+        required: true
+        default: false
+        type: boolean
+      sensitivity:
+        description: "Auto-detect sensitivity (0.15 to 0.90)"
+        required: false
+        default: "0.55"
+        type: string
+      dilate:
+        description: "Mask padding / dilate (px)"
+        required: false
+        default: "3"
+        type: string
+      feather:
+        description: "Edge feather blur (px)"
+        required: false
+        default: "5"
+        type: string
+      crf:
+        description: "Output video H.264 quality CRF (lower = higher quality)"
+        required: false
+        default: "18"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  clean-media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
+      - name: Install core dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install optional AI LaMa dependencies
+        if: ${{ inputs.method == 'lama' }}
+        run: |
+          pip install -r requirements-ai.txt
+
+      - name: Download media from URL (if provided)
+        env:
+          MEDIA_URL: ${{ inputs.media_url }}
+        run: |
+          mkdir -p input output
+          if [ -n "$MEDIA_URL" ]; then
+            echo "Downloading from URL..."
+            curl -L --fail -o "input/downloaded_media" "$MEDIA_URL"
+            # Detect extension from file signature if missing
+            MIME=$(file --brief --mime-type input/downloaded_media || true)
+            EXT=""
+            case "$MIME" in
+              image/jpeg) EXT=".jpg" ;;
+              image/png)  EXT=".png" ;;
+              image/webp) EXT=".webp" ;;
+              image/bmp)  EXT=".bmp" ;;
+              video/mp4)  EXT=".mp4" ;;
+              video/webm) EXT=".webm" ;;
+              video/quicktime) EXT=".mov" ;;
+              video/x-matroska) EXT=".mkv" ;;
+              video/x-msvideo) EXT=".avi" ;;
+            esac
+            if [ -n "$EXT" ]; then
+              mv input/downloaded_media "input/downloaded_media${EXT}"
+            else
+              echo "Warning: Could not detect media extension (MIME=$MIME). Leaving as downloaded_media.mp4"
+              mv input/downloaded_media "input/downloaded_media.mp4"
+            fi
+          fi
+          ls -la input/
+
+      - name: Run Watermark Remover
+        env:
+          METHOD: ${{ inputs.method }}
+          PRESET: ${{ inputs.preset }}
+          BOXES: ${{ inputs.boxes }}
+          AUTO_DETECT: ${{ inputs.auto_detect }}
+          FULL_SCAN: ${{ inputs.full_scan }}
+          SENSITIVITY: ${{ inputs.sensitivity }}
+          DILATE: ${{ inputs.dilate }}
+          FEATHER: ${{ inputs.feather }}
+          CRF: ${{ inputs.crf }}
+        run: |
+          ARGS=(-i input -o output -m "$METHOD" --sensitivity "$SENSITIVITY" --dilate "$DILATE" --feather "$FEATHER" --crf "$CRF")
+          if [ "$PRESET" != "none" ] && [ -n "$PRESET" ]; then
+            ARGS+=(--preset "$PRESET")
+          fi
+          if [ -n "$BOXES" ]; then
+            ARGS+=(--boxes "$BOXES")
+          fi
+          if [ "$AUTO_DETECT" = "true" ]; then
+            ARGS+=(--auto-detect)
+          fi
+          if [ "$FULL_SCAN" = "true" ]; then
+            ARGS+=(--full-scan)
+          fi
+          if [ -f "input/mask.png" ]; then
+            ARGS+=(--mask input/mask.png)
+          fi
+          echo "Running: python watermark_remover.py ${ARGS[*]}"
+          python watermark_remover.py "${ARGS[@]}"
+          ls -lh output/
+
+      - name: Upload cleaned photos & videos as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleaned-media
+          path: output/*
+          if-no-files-found: error
+          retention-days: 14

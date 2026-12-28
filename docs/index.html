@@ -3,84 +3,244 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Watermark Remover Studio — Browser Photo Mode (GitHub Pages)</title>
+  <title>Watermark Remover Studio — Photo & Video (Browser Mode)</title>
   <style>
     :root {
-      --bg: #0b0e14; --panel: #131823; --panel-2: #192030; --border: #252f45;
-      --text: #eef2ff; --muted: #93a1be; --accent: #6c8cff; --accent-2: #38bdf8;
+      --bg: #0b0e14;
+      --panel: #131823;
+      --panel-2: #192030;
+      --border: #252f45;
+      --text: #eef2ff;
+      --muted: #93a1be;
+      --accent: #6c8cff;
+      --accent-2: #38bdf8;
+      --danger: #f87171;
+      --success: #34d399;
+      --radius: 14px;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 20% -10%, #17213d 0%, var(--bg) 45%);
-      color: var(--text); min-height: 100vh;
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at 18% -10%, #17213d 0%, var(--bg) 48%);
+      color: var(--text);
+      min-height: 100vh;
     }
     header {
-      padding: 14px 24px; border-bottom: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 14, 20, 0.85);
+      backdrop-filter: blur(10px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
-    .brand { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+    .brand { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 11px; }
     .logo {
-      width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2)); font-weight: 800; color: #07101f;
+      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      font-weight: 800; color: #07101f; font-size: 16px;
     }
-    .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--border); padding: 5px 10px; border-radius: 99px; }
-    main { max-width: 1120px; margin: 22px auto; padding: 0 18px 36px; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .sub { font-size: 11px; font-weight: 500; color: var(--muted); }
+    .pill {
+      font-size: 12px; color: var(--success);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      background: var(--panel); padding: 5px 11px; border-radius: 99px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 18px;
+      max-width: 1320px;
+      margin: 20px auto;
+      padding: 0 20px 36px;
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; padding: 14px; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
     .btn {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 600; cursor: pointer;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
-    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn:hover:not(:disabled) { border-color: var(--accent); background: #202a40; }
     .btn.active { border-color: var(--accent); background: rgba(108, 140, 255, 0.22); }
     .btn.primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #07101f; border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #07101f; border: none; font-weight: 700;
     }
+    .btn.primary:hover:not(:disabled) { filter: brightness(1.07); }
+    .btn.danger { color: var(--danger); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .drop {
-      border: 2px dashed var(--border); border-radius: 12px; min-height: 360px;
-      display: grid; place-items: center; text-align: center; cursor: pointer; padding: 24px;
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      min-height: 410px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      padding: 28px;
+      background: rgba(25, 32, 48, 0.35);
+      transition: border-color 0.2s, background 0.2s;
     }
+    .drop.drag { border-color: var(--accent); background: rgba(108, 140, 255, 0.1); }
     .stage {
-      display: none; justify-content: center; background: #07090d; border-radius: 12px;
-      border: 1px solid var(--border); overflow: hidden; padding: 6px;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      background: #07090d;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      min-height: 300px;
+      padding: 4px;
     }
-    .stack { position: relative; display: inline-block; line-height: 0; touch-action: none; }
-    .stack canvas { max-width: 100%; max-height: 68vh; width: auto; height: auto; display: block; }
+    .stack { position: relative; display: inline-block; line-height: 0; touch-action: none; user-select: none; }
+    .stack canvas { max-width: 100%; max-height: 64vh; width: auto; height: auto; display: block; }
     #mask { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
-    .note {
-      margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 13px;
-      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28); color: #cde7ff;
+    .scrubber {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: var(--panel-2);
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--muted);
     }
-    .ctrl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+    .scrubber input { flex: 1; }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .sidebar h3 {
+      margin: 0 0 11px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .field { margin-bottom: 13px; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #dce4f7;
+    }
+    .field label span { color: var(--accent-2); }
+    select, input[type="range"] { width: 100%; accent-color: var(--accent); font-family: inherit; }
+    select {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+    .prog-box {
+      display: none;
+      margin-top: 12px;
+      padding: 11px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .bar-bg { height: 8px; background: #0c111b; border-radius: 99px; overflow: hidden; margin-top: 7px; }
+    .bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.12s linear;
+    }
+    .prog-msg { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .result-box { display: none; margin-top: 16px; }
+    .result-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .result-box video, .result-box img {
+      max-width: 100%;
+      max-height: 60vh;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #000;
+      display: block;
+    }
+    .note {
+      margin-top: 14px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #cde7ff;
+    }
+    .note a { color: #7dd3fc; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand"><div class="logo">W</div> Watermark Remover Studio (GitHub Pages Photo Mode)</div>
-    <div class="pill">100% Client-Side • Files Never Leave Your Browser</div>
+    <div class="brand">
+      <div class="logo">W</div>
+      <div>
+        <div>Watermark Remover Studio</div>
+        <div class="sub">Photo & Video Cleaner • 100% Browser Mode (GitHub Pages)</div>
+      </div>
+    </div>
+    <div class="pill">No Upload • Runs Locally in Your Browser</div>
   </header>
-  <main>
-    <div class="card">
+
+  <main class="layout">
+    <section class="card">
       <div class="toolbar">
-        <button class="btn" id="openBtn">Open Photo</button>
-        <input type="file" id="fileInput" accept="image/*" hidden />
-        <button class="btn active" id="brushBtn">Brush</button>
-        <button class="btn" id="boxBtn">Box</button>
-        <button class="btn" id="clearBtn" disabled>Clear</button>
-        <button class="btn" id="resetBtn" disabled>Reset Original</button>
-        <label class="ctrl">Brush <input type="range" id="size" min="6" max="90" value="24" /></label>
-        <button class="btn primary" id="runBtn" disabled>Remove Watermark</button>
-        <a class="btn" id="dlBtn" style="display:none;" download="cleaned_photo.png">Download PNG</a>
+        <button class="btn" id="openBtn">Open Photo / Video</button>
+        <input type="file" id="fileInput" accept="image/*,video/*" hidden />
+        <button class="btn active" data-tool="brush">Brush</button>
+        <button class="btn" data-tool="box">Box</button>
+        <button class="btn" data-tool="eraser">Eraser</button>
+        <button class="btn" id="undoBtn" disabled>Undo</button>
+        <button class="btn danger" id="clearBtn" disabled>Clear</button>
+        <button class="btn" id="resetBtn" disabled>Reset</button>
       </div>
 
       <div class="drop" id="drop">
-        <div>
-          <div style="font-size:40px;">🖼️</div>
-          <h3 style="margin:10px 0 4px;">Drop a photo to clean right in your browser</h3>
-          <p style="margin:0;color:var(--muted);font-size:13px;">Paint over the watermark and click Remove Watermark.</p>
-        </div>
+        <div style="font-size:44px;margin-bottom:8px;">🖼️ 🎬</div>
+        <h2 style="margin:4px 0 6px;font-size:20px;">Drop a Photo or Video here</h2>
+        <p style="margin:0;color:var(--muted);font-size:14px;">Supports PNG, JPG, WEBP & MP4, WEBM, MOV (keeps audio in browser!)</p>
+        <p style="margin:8px 0 0;color:#7c8dad;font-size:12px;">Paint over the watermark with Brush or Box, or pick a Corner Preset.</p>
       </div>
 
       <div class="stage" id="stage">
@@ -90,149 +250,697 @@
         </div>
       </div>
 
-      <div class="note">
-        <strong>Need HD Video + Audio watermark removal or stronger OpenCV / AI LaMa inpainting?</strong><br />
-        Run this repository's <strong>GitHub Actions</strong> workflow (<code>Actions → Remove Watermark</code>) or open it in
-        <strong>GitHub Codespaces</strong> and run <code>python app.py --host 0.0.0.0 --port 8000</code>.
+      <div class="scrubber" id="scrubber">
+        <span>Preview frame:</span>
+        <input type="range" id="timeSlider" min="0" max="1" step="0.05" value="0" />
+        <span id="timeLabel">0.0s</span>
       </div>
-    </div>
+
+      <div class="meta" id="meta"></div>
+
+      <div class="result-box" id="resultBox">
+        <div class="result-head">
+          <strong id="resultTitle">Cleaned Output</strong>
+          <a class="btn primary" id="dlBtn" download="cleaned_output">Download</a>
+        </div>
+        <div id="resultMedia"></div>
+      </div>
+
+      <div class="note">
+        <strong>Tip for long / 4K videos or AI LaMa removal:</strong>
+        Browser mode processes video at real-time speed directly on your device. For ultra-fast FFmpeg <code>delogo</code>,
+        OpenCV <code>hybrid</code>, or AI <code>lama</code> MP4 exports, use
+        <a href="https://github.com/hasanbhaiedit019-creator/water-mark-remove-/actions" target="_blank" rel="noopener">GitHub Actions</a>
+        or open the repo in <strong>GitHub Codespaces</strong>.
+      </div>
+    </section>
+
+    <aside class="card sidebar">
+      <h3>Removal Settings</h3>
+
+      <div class="field">
+        <label>Algorithm</label>
+        <select id="modeSelect">
+          <option value="deep">Deep Inpaint (Best Quality)</option>
+          <option value="smooth">Fast Smooth Blend (Best for HD Video)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Brush Size <span id="brushVal">26 px</span></label>
+        <input type="range" id="brushSize" min="6" max="120" value="26" />
+      </div>
+
+      <div class="field">
+        <label>Smoothing Passes <span id="passVal">8</span></label>
+        <input type="range" id="passes" min="2" max="20" value="8" />
+      </div>
+
+      <div class="field" id="audioField" style="display:none;">
+        <label class="check">
+          <input type="checkbox" id="keepAudio" checked />
+          Preserve original video audio
+        </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <h3>Quick Corner Preset</h3>
+      <div class="presets">
+        <button class="btn" data-preset="top-left">Top-Left</button>
+        <button class="btn" data-preset="top-right">Top-Right</button>
+        <button class="btn" data-preset="bottom-left">Bottom-Left</button>
+        <button class="btn" data-preset="bottom-right">Bottom-Right</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <button class="btn primary" id="runBtn" style="width:100%;padding:12px;font-size:14px;" disabled>
+        Remove Watermark
+      </button>
+      <button class="btn danger" id="stopBtn" style="width:100%;margin-top:8px;display:none;">
+        Stop & Save Current Progress
+      </button>
+
+      <div class="prog-box" id="progBox">
+        <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;">
+          <span id="progLabel">Processing…</span>
+          <span id="progPct">0%</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+        <div class="prog-msg" id="progMsg"></div>
+      </div>
+    </aside>
   </main>
+
+  <video id="srcVideo" playsinline crossorigin="anonymous" style="display:none;"></video>
+
   <script>
     const $ = id => document.getElementById(id);
     const bg = $('bg'), mask = $('mask');
-    const bctx = bg.getContext('2d'), mctx = mask.getContext('2d');
-    let origImageData = null, tool = 'brush', drawing = false, start = null, snap = null;
+    const bctx = bg.getContext('2d', { willReadFrequently: true });
+    const mctx = mask.getContext('2d', { willReadFrequently: true });
+    const srcVideo = $('srcVideo');
 
+    let mediaType = null; // 'image' | 'video'
+    let origImageData = null;
+    let origFileName = 'cleaned';
+    let currentObjUrl = null;
+    let currentResultUrl = null;
+    let tool = 'brush';
+    let drawing = false;
+    let start = null;
+    let snap = null;
+    let history = [];
+    let activeRecorder = null;
+    let stopRequested = false;
+    let audioCtx = null;
+    let mediaSourceNode = null;
+    let audioDestNode = null;
+
+    // UI sliders
+    $('brushSize').oninput = () => { $('brushVal').textContent = `${$('brushSize').value} px`; };
+    $('passes').oninput = () => { $('passVal').textContent = $('passes').value; };
+
+    // Tool switch
+    document.querySelectorAll('[data-tool]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        tool = btn.dataset.tool;
+      };
+    });
+
+    // Open / Drop
     $('openBtn').onclick = () => $('fileInput').click();
     $('drop').onclick = () => $('fileInput').click();
-    $('brushBtn').onclick = () => { tool = 'brush'; $('brushBtn').classList.add('active'); $('boxBtn').classList.remove('active'); };
-    $('boxBtn').onclick = () => { tool = 'box'; $('boxBtn').classList.add('active'); $('brushBtn').classList.remove('active'); };
-    $('fileInput').onchange = e => e.target.files[0] && load(e.target.files[0]);
-    $('drop').ondragover = e => e.preventDefault();
-    $('drop').ondrop = e => { e.preventDefault(); e.dataTransfer.files[0] && load(e.dataTransfer.files[0]); };
+    $('fileInput').onchange = e => e.target.files[0] && loadFile(e.target.files[0]);
+    ['dragenter', 'dragover'].forEach(ev => {
+      $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('drag'); });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.remove('drag'); });
+    });
+    $('drop').ondrop = e => {
+      e.preventDefault();
+      if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+    };
 
-    function load(file) {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        bg.width = mask.width = img.naturalWidth;
-        bg.height = mask.height = img.naturalHeight;
-        bctx.drawImage(img, 0, 0);
-        origImageData = bctx.getImageData(0, 0, bg.width, bg.height);
-        mctx.clearRect(0, 0, mask.width, mask.height);
-        $('drop').style.display = 'none';
-        $('stage').style.display = 'flex';
-        $('clearBtn').disabled = $('resetBtn').disabled = $('runBtn').disabled = false;
-        $('dlBtn').style.display = 'none';
-        URL.revokeObjectURL(url);
-      };
-      img.src = url;
+    function enableControls(on) {
+      $('undoBtn').disabled = !on;
+      $('clearBtn').disabled = !on;
+      $('resetBtn').disabled = !on;
+      $('runBtn').disabled = !on;
     }
 
+    function setResultBlob(blob, isVideo, filename) {
+      if (currentResultUrl) URL.revokeObjectURL(currentResultUrl);
+      currentResultUrl = URL.createObjectURL(blob);
+      const box = $('resultBox');
+      const wrap = $('resultMedia');
+      wrap.innerHTML = '';
+      box.style.display = 'block';
+      $('dlBtn').href = currentResultUrl;
+      $('dlBtn').setAttribute('download', filename);
+      $('resultTitle').textContent = isVideo ? 'Cleaned Video Ready' : 'Cleaned Photo Ready';
+
+      if (isVideo) {
+        const v = document.createElement('video');
+        v.controls = true;
+        v.playsInline = true;
+        v.src = currentResultUrl;
+        wrap.appendChild(v);
+      } else {
+        const img = document.createElement('img');
+        img.src = currentResultUrl;
+        wrap.appendChild(img);
+      }
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function loadFile(file) {
+      if (activeRecorder && activeRecorder.state === 'recording') {
+        stopRequested = true;
+        activeRecorder.stop();
+      }
+      if (currentObjUrl) URL.revokeObjectURL(currentObjUrl);
+      currentObjUrl = URL.createObjectURL(file);
+      origFileName = file.name.replace(/\.[^.]+$/, '') || 'cleaned';
+      history = [];
+      $('resultBox').style.display = 'none';
+      $('progBox').style.display = 'none';
+
+      if (file.type.startsWith('video/')) {
+        mediaType = 'video';
+        srcVideo.src = currentObjUrl;
+        srcVideo.onloadedmetadata = () => {
+          const vw = srcVideo.videoWidth || 640;
+          const vh = srcVideo.videoHeight || 360;
+          bg.width = mask.width = vw;
+          bg.height = mask.height = vh;
+          mctx.clearRect(0, 0, vw, vh);
+          $('scrubber').style.display = 'flex';
+          $('audioField').style.display = 'block';
+          $('timeSlider').max = Math.max(0.1, srcVideo.duration || 1);
+          $('timeSlider').value = 0;
+          $('timeLabel').textContent = '0.0s';
+          $('meta').textContent = `${file.name} • ${vw}×${vh} • ${srcVideo.duration.toFixed(1)}s • Video`;
+          $('drop').style.display = 'none';
+          $('stage').style.display = 'flex';
+          enableControls(true);
+          srcVideo.currentTime = Math.min(0.1, (srcVideo.duration || 1) * 0.05);
+        };
+        srcVideo.onseeked = () => {
+          if (mediaType === 'video' && (!activeRecorder || activeRecorder.state !== 'recording')) {
+            bctx.drawImage(srcVideo, 0, 0, bg.width, bg.height);
+          }
+        };
+        srcVideo.onerror = () => {
+          alert('Could not decode this video format in your browser. Try MP4 (H.264) / WebM, or use GitHub Actions for MOV/MKV/AVI.');
+        };
+      } else if (file.type.startsWith('image/')) {
+        mediaType = 'image';
+        $('scrubber').style.display = 'none';
+        $('audioField').style.display = 'none';
+        const img = new Image();
+        img.onload = () => {
+          bg.width = mask.width = img.naturalWidth;
+          bg.height = mask.height = img.naturalHeight;
+          bctx.drawImage(img, 0, 0);
+          origImageData = bctx.getImageData(0, 0, bg.width, bg.height);
+          mctx.clearRect(0, 0, mask.width, mask.height);
+          $('meta').textContent = `${file.name} • ${img.naturalWidth}×${img.naturalHeight} • Photo`;
+          $('drop').style.display = 'none';
+          $('stage').style.display = 'flex';
+          enableControls(true);
+        };
+        img.src = currentObjUrl;
+      } else {
+        alert('Please select a photo or video file.');
+      }
+    }
+
+    $('timeSlider').oninput = () => {
+      const t = Number($('timeSlider').value);
+      $('timeLabel').textContent = `${t.toFixed(1)}s`;
+      if (mediaType === 'video') srcVideo.currentTime = t;
+    };
+
+    // Drawing tools
     function pt(e) {
       const r = mask.getBoundingClientRect();
-      const cx = e.touches ? e.touches[0].clientX : e.clientX;
-      const cy = e.touches ? e.touches[0].clientY : e.clientY;
-      return { x: (cx - r.left) * (mask.width / r.width), y: (cy - r.top) * (mask.height / r.height) };
+      return {
+        x: (e.clientX - r.left) * (mask.width / Math.max(1, r.width)),
+        y: (e.clientY - r.top) * (mask.height / Math.max(1, r.height)),
+      };
     }
     function brushPx() {
       const r = mask.getBoundingClientRect();
-      return Number($('size').value) * (mask.width / Math.max(1, r.width));
+      return Number($('brushSize').value) * (mask.width / Math.max(1, r.width));
+    }
+    function pushHistory() {
+      if (history.length >= 25) history.shift();
+      history.push(mctx.getImageData(0, 0, mask.width, mask.height));
     }
 
     mask.addEventListener('pointerdown', e => {
-      if (!origImageData) return;
-      drawing = true; start = pt(e);
-      if (tool === 'box') { snap = mctx.getImageData(0, 0, mask.width, mask.height); return; }
+      if (!mediaType) return;
+      mask.setPointerCapture(e.pointerId);
+      pushHistory();
+      drawing = true;
+      start = pt(e);
+      if (tool === 'box') {
+        snap = mctx.getImageData(0, 0, mask.width, mask.height);
+        return;
+      }
+      mctx.save();
       mctx.lineCap = mctx.lineJoin = 'round';
       mctx.lineWidth = brushPx();
-      mctx.strokeStyle = 'rgba(255,70,90,0.72)';
-      mctx.beginPath(); mctx.moveTo(start.x, start.y); mctx.lineTo(start.x + 0.1, start.y + 0.1); mctx.stroke();
+      if (tool === 'eraser') {
+        mctx.globalCompositeOperation = 'destination-out';
+        mctx.strokeStyle = 'rgba(0,0,0,1)';
+      } else {
+        mctx.globalCompositeOperation = 'source-over';
+        mctx.strokeStyle = 'rgba(255,70,90,0.72)';
+      }
+      mctx.beginPath();
+      mctx.moveTo(start.x, start.y);
+      mctx.lineTo(start.x + 0.1, start.y + 0.1);
+      mctx.stroke();
+      mctx.restore();
     });
+
     mask.addEventListener('pointermove', e => {
       if (!drawing) return;
       const p = pt(e);
       if (tool === 'box') {
         mctx.putImageData(snap, 0, 0);
-        mctx.fillStyle = 'rgba(255,70,90,0.6)';
-        mctx.fillRect(Math.min(start.x, p.x), Math.min(start.y, p.y), Math.abs(p.x - start.x), Math.abs(p.y - start.y));
+        const x = Math.min(start.x, p.x), y = Math.min(start.y, p.y);
+        const w = Math.abs(p.x - start.x), h = Math.abs(p.y - start.y);
+        mctx.fillStyle = 'rgba(255,70,90,0.58)';
+        mctx.fillRect(x, y, w, h);
+        mctx.strokeStyle = '#ff6b7d';
+        mctx.lineWidth = Math.max(2, mask.width / 350);
+        mctx.strokeRect(x, y, w, h);
         return;
       }
-      mctx.lineTo(p.x, p.y); mctx.stroke();
+      mctx.save();
+      mctx.lineCap = mctx.lineJoin = 'round';
+      mctx.lineWidth = brushPx();
+      if (tool === 'eraser') {
+        mctx.globalCompositeOperation = 'destination-out';
+        mctx.strokeStyle = 'rgba(0,0,0,1)';
+      } else {
+        mctx.globalCompositeOperation = 'source-over';
+        mctx.strokeStyle = 'rgba(255,70,90,0.72)';
+      }
+      mctx.lineTo(p.x, p.y);
+      mctx.stroke();
+      mctx.restore();
     });
     window.addEventListener('pointerup', () => { drawing = false; snap = null; });
 
-    $('clearBtn').onclick = () => mctx.clearRect(0, 0, mask.width, mask.height);
-    $('resetBtn').onclick = () => origImageData && bctx.putImageData(origImageData, 0, 0);
+    $('undoBtn').onclick = () => history.length && mctx.putImageData(history.pop(), 0, 0);
+    $('clearBtn').onclick = () => {
+      if (!mediaType) return;
+      pushHistory();
+      mctx.clearRect(0, 0, mask.width, mask.height);
+    };
+    $('resetBtn').onclick = () => {
+      if (mediaType === 'image' && origImageData) bctx.putImageData(origImageData, 0, 0);
+      if (mediaType === 'video') bctx.drawImage(srcVideo, 0, 0, bg.width, bg.height);
+    };
 
-    // Multi-pass harmonic diffusion inpainting with boundary priority
-    $('runBtn').onclick = () => {
-      if (!origImageData) return;
-      const w = bg.width, h = bg.height;
-      const img = bctx.getImageData(0, 0, w, h);
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.onclick = () => {
+        if (!mediaType) return;
+        pushHistory();
+        const w = mask.width, h = mask.height;
+        const bw = Math.round(w * 0.22), bh = Math.round(h * 0.12);
+        const mx = Math.round(w * 0.02), my = Math.round(h * 0.02);
+        const p = btn.dataset.preset;
+        let x = mx, y = my;
+        if (p === 'top-right') { x = w - bw - mx; y = my; }
+        if (p === 'bottom-left') { x = mx; y = h - bh - my; }
+        if (p === 'bottom-right') { x = w - bw - mx; y = h - bh - my; }
+        mctx.fillStyle = 'rgba(255,70,90,0.62)';
+        mctx.fillRect(x, y, bw, bh);
+      };
+    });
+
+    // Extract compact mask plan (ROI bbox + local binary array + onion-peel order)
+    function compileMaskPlan() {
+      const w = mask.width, h = mask.height;
       const md = mctx.getImageData(0, 0, w, h).data;
-      const isMask = new Uint8Array(w * h);
-      const known = new Uint8Array(w * h);
-      let remaining = 0;
-      for (let i = 0; i < w * h; i++) {
-        if (md[i * 4 + 3] > 20) { isMask[i] = 1; remaining++; } else { known[i] = 1; }
+      let minX = w, minY = h, maxX = -1, maxY = -1, count = 0;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (md[(y * w + x) * 4 + 3] > 20) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            count++;
+          }
+        }
       }
-      if (!remaining) { alert('Paint over the watermark first.'); return; }
+      if (!count) return null;
 
-      const d = img.data;
-      // Fast inward onion-peel fill
-      const dirs = [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1];
+      // Add clean padding ring around ROI so edge pixels are available
+      const pad = 6;
+      minX = Math.max(0, minX - pad);
+      minY = Math.max(0, minY - pad);
+      maxX = Math.min(w - 1, maxX + pad);
+      maxY = Math.min(h - 1, maxY + pad);
+      const rw = maxX - minX + 1;
+      const rh = maxY - minY + 1;
+      const isMask = new Uint8Array(rw * rh);
+      const maskCoords = [];
+
+      for (let y = 0; y < rh; y++) {
+        for (let x = 0; x < rw; x++) {
+          const gi = ((minY + y) * w + (minX + x)) * 4 + 3;
+          if (md[gi] > 20) {
+            const li = y * rw + x;
+            isMask[li] = 1;
+            maskCoords.push(li);
+          }
+        }
+      }
+
+      // Precompute onion-peel fill order (huge speedup for video!)
+      const known = new Uint8Array(rw * rh);
+      for (let i = 0; i < rw * rh; i++) known[i] = isMask[i] ? 0 : 1;
+      const layers = [];
+      let rem = count;
+      const dirs = [-1, 1, -rw, rw, -rw - 1, -rw + 1, rw - 1, rw + 1];
       let guard = 0;
-      while (remaining > 0 && guard++ < 500) {
-        const frontier = [];
-        for (let y = 1; y < h - 1; y++) {
-          for (let x = 1; x < w - 1; x++) {
-            const idx = y * w + x;
+      while (rem > 0 && guard++ < 400) {
+        const layer = [];
+        for (let y = 1; y < rh - 1; y++) {
+          for (let x = 1; x < rw - 1; x++) {
+            const idx = y * rw + x;
             if (known[idx]) continue;
-            let sr = 0, sg = 0, sb = 0, cnt = 0;
-            for (let k = 0; k < dirs.length; k++) {
+            const nbrs = [];
+            for (let k = 0; k < 8; k++) {
               const ni = idx + dirs[k];
-              if (known[ni]) {
-                const off = ni * 4;
-                sr += d[off]; sg += d[off + 1]; sb += d[off + 2]; cnt++;
-              }
+              if (known[ni]) nbrs.push(ni);
             }
-            if (cnt > 0) frontier.push([idx, sr / cnt, sg / cnt, sb / cnt]);
+            if (nbrs.length) layer.push([idx, nbrs]);
           }
         }
-        if (!frontier.length) break;
-        for (const [idx, r, g, b] of frontier) {
+        if (!layer.length) break;
+        for (const [idx] of layer) { known[idx] = 1; rem--; }
+        layers.push(layer);
+      }
+
+      // Precompute border-weighted bilinear coordinates for ultra-fast smooth mode
+      const rowLeft = new Int32Array(rh).fill(-1);
+      const rowRight = new Int32Array(rh).fill(-1);
+      const colTop = new Int32Array(rw).fill(-1);
+      const colBot = new Int32Array(rw).fill(-1);
+      for (let y = 0; y < rh; y++) {
+        for (let x = 0; x < rw; x++) {
+          if (isMask[y * rw + x]) {
+            if (rowLeft[y] === -1) rowLeft[y] = Math.max(0, x - 1);
+            rowRight[y] = Math.min(rw - 1, x + 1);
+          }
+        }
+      }
+      for (let x = 0; x < rw; x++) {
+        for (let y = 0; y < rh; y++) {
+          if (isMask[y * rw + x]) {
+            if (colTop[x] === -1) colTop[x] = Math.max(0, y - 1);
+            colBot[x] = Math.min(rh - 1, y + 1);
+          }
+        }
+      }
+
+      return { minX, minY, rw, rh, count, isMask, maskCoords, layers, rowLeft, rowRight, colTop, colBot };
+    }
+
+    function applyPlanInplace(ctx, plan, mode, passes) {
+      const { minX, minY, rw, rh, isMask, maskCoords, layers, rowLeft, rowRight, colTop, colBot } = plan;
+      const img = ctx.getImageData(minX, minY, rw, rh);
+      const d = img.data;
+
+      if (mode === 'smooth') {
+        // Ultra-fast directional bilinear edge blend (great for HD video!)
+        const src = new Uint8ClampedArray(d);
+        for (let y = 1; y < rh - 1; y++) {
+          const lx = rowLeft[y], rx = rowRight[y];
+          if (lx === -1) continue;
+          const spanX = Math.max(1, rx - lx);
+          for (let x = 1; x < rw - 1; x++) {
+            const li = y * rw + x;
+            if (!isMask[li]) continue;
+            const ty = colTop[x], by = colBot[x];
+            const spanY = Math.max(1, by - ty);
+            const tx = (x - lx) / spanX;
+            const tyf = (y - ty) / spanY;
+
+            const lOff = (y * rw + lx) * 4;
+            const rOff = (y * rw + rx) * 4;
+            const tOff = (ty * rw + x) * 4;
+            const bOff = (by * rw + x) * 4;
+
+            const dL = x - lx, dR = rx - x, dT = y - ty, dB = by - y;
+            const wH = 1 / Math.max(1, Math.min(dL, dR));
+            const wV = 1 / Math.max(1, Math.min(dT, dB));
+            const wSum = wH + wV;
+
+            const off = li * 4;
+            for (let c = 0; c < 3; c++) {
+              const hVal = src[lOff + c] * (1 - tx) + src[rOff + c] * tx;
+              const vVal = src[tOff + c] * (1 - tyf) + src[bOff + c] * tyf;
+              d[off + c] = (hVal * wH + vVal * wV) / wSum;
+            }
+          }
+        }
+        ctx.putImageData(img, minX, minY);
+        return;
+      }
+
+      // Deep mode: onion-peel + Jacobi harmonic smoothing strictly inside ROI
+      for (const layer of layers) {
+        for (let i = 0; i < layer.length; i++) {
+          const [idx, nbrs] = layer[i];
+          let sr = 0, sg = 0, sb = 0;
+          for (let k = 0; k < nbrs.length; k++) {
+            const noff = nbrs[k] * 4;
+            sr += d[noff]; sg += d[noff + 1]; sb += d[noff + 2];
+          }
           const off = idx * 4;
-          d[off] = r; d[off + 1] = g; d[off + 2] = b; d[off + 3] = 255;
-          known[idx] = 1; remaining--;
+          const n = nbrs.length;
+          d[off] = sr / n; d[off + 1] = sg / n; d[off + 2] = sb / n; d[off + 3] = 255;
         }
       }
-      // Smooth interior with 6 Jacobi relaxation passes to remove seams
-      const buf = new Float32Array(w * h * 3);
-      for (let i = 0; i < w * h; i++) {
-        buf[i * 3] = d[i * 4]; buf[i * 3 + 1] = d[i * 4 + 1]; buf[i * 3 + 2] = d[i * 4 + 2];
+
+      const buf = new Float32Array(rw * rh * 3);
+      for (let i = 0; i < rw * rh; i++) {
+        buf[i * 3] = d[i * 4];
+        buf[i * 3 + 1] = d[i * 4 + 1];
+        buf[i * 3 + 2] = d[i * 4 + 2];
       }
-      for (let pass = 0; pass < 8; pass++) {
-        for (let y = 1; y < h - 1; y++) {
-          for (let x = 1; x < w - 1; x++) {
-            const idx = y * w + x;
-            if (!isMask[idx]) continue;
-            const l = (idx - 1) * 3, r = (idx + 1) * 3, u = (idx - w) * 3, dn = (idx + w) * 3, c = idx * 3;
-            buf[c]     = (buf[l]     + buf[r]     + buf[u]     + buf[dn])     * 0.25;
-            buf[c + 1] = (buf[l + 1] + buf[r + 1] + buf[u + 1] + buf[dn + 1]) * 0.25;
-            buf[c + 2] = (buf[l + 2] + buf[r + 2] + buf[u + 2] + buf[dn + 2]) * 0.25;
+      for (let p = 0; p < passes; p++) {
+        for (let i = 0; i < maskCoords.length; i++) {
+          const idx = maskCoords[i];
+          const x = idx % rw, y = (idx - x) / rw;
+          if (x === 0 || y === 0 || x === rw - 1 || y === rh - 1) continue;
+          const l = (idx - 1) * 3, r = (idx + 1) * 3, u = (idx - rw) * 3, dn = (idx + rw) * 3, c = idx * 3;
+          buf[c]     = (buf[l]     + buf[r]     + buf[u]     + buf[dn])     * 0.25;
+          buf[c + 1] = (buf[l + 1] + buf[r + 1] + buf[u + 1] + buf[dn + 1]) * 0.25;
+          buf[c + 2] = (buf[l + 2] + buf[r + 2] + buf[u + 2] + buf[dn + 2]) * 0.25;
+        }
+      }
+      for (let i = 0; i < maskCoords.length; i++) {
+        const idx = maskCoords[i];
+        d[idx * 4] = buf[idx * 3];
+        d[idx * 4 + 1] = buf[idx * 3 + 1];
+        d[idx * 4 + 2] = buf[idx * 3 + 2];
+      }
+      ctx.putImageData(img, minX, minY);
+    }
+
+    function pickBestVideoMime() {
+      const candidates = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp9',
+        'video/webm',
+        'video/mp4',
+      ];
+      for (const m of candidates) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+      }
+      return '';
+    }
+
+    async function processPhoto(plan) {
+      const mode = $('modeSelect').value;
+      const passes = Number($('passes').value);
+      $('progBox').style.display = 'block';
+      $('progLabel').textContent = 'Cleaning photo…';
+      $('progPct').textContent = '50%';
+      $('barFill').style.width = '50%';
+      $('progMsg').textContent = `Applying ${mode} inpainting…`;
+
+      await new Promise(r => setTimeout(r, 20));
+      applyPlanInplace(bctx, plan, mode, passes);
+      mctx.clearRect(0, 0, mask.width, mask.height);
+
+      bg.toBlob(blob => {
+        $('progLabel').textContent = 'Done!';
+        $('progPct').textContent = '100%';
+        $('barFill').style.width = '100%';
+        $('progMsg').textContent = 'Photo cleaned in browser.';
+        setResultBlob(blob, false, `${origFileName}_clean.png`);
+      }, 'image/png');
+    }
+
+    async function processVideo(plan) {
+      if (!window.MediaRecorder || !bg.captureStream) {
+        alert('Your browser does not support video recording (MediaRecorder). Please use Chrome/Edge or GitHub Actions.');
+        return;
+      }
+
+      const mode = $('modeSelect').value;
+      const passes = Number($('passes').value);
+      const keepAudio = $('keepAudio').checked;
+      stopRequested = false;
+
+      // Offscreen rendering canvas so red mask stays cleanly separated
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = bg.width;
+      outCanvas.height = bg.height;
+      const octx = outCanvas.getContext('2d', { willReadFrequently: true });
+
+      const vStream = outCanvas.captureStream(30);
+      const combinedTracks = [...vStream.getVideoTracks()];
+
+      // Route video audio into MediaStreamDestination without blasting speakers
+      if (keepAudio) {
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            mediaSourceNode = audioCtx.createMediaElementSource(srcVideo);
+            audioDestNode = audioCtx.createMediaStreamDestination();
+            mediaSourceNode.connect(audioDestNode);
           }
+          if (audioCtx.state === 'suspended') await audioCtx.resume();
+          srcVideo.muted = false;
+          srcVideo.volume = 1.0;
+          combinedTracks.push(...audioDestNode.stream.getAudioTracks());
+        } catch (err) {
+          console.warn('Audio capture unavailable:', err);
+          srcVideo.muted = true;
         }
+      } else {
+        srcVideo.muted = true;
       }
-      for (let i = 0; i < w * h; i++) {
-        if (isMask[i]) {
-          d[i * 4] = buf[i * 3]; d[i * 4 + 1] = buf[i * 3 + 1]; d[i * 4 + 2] = buf[i * 3 + 2];
+
+      const mime = pickBestVideoMime();
+      const chunks = [];
+      const recOpts = mime ? { mimeType: mime, videoBitsPerSecond: 6_000_000 } : { videoBitsPerSecond: 6_000_000 };
+      const recorder = new MediaRecorder(new MediaStream(combinedTracks), recOpts);
+      activeRecorder = recorder;
+
+      recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+      const donePromise = new Promise(resolve => {
+        recorder.onstop = () => resolve();
+      });
+
+      $('runBtn').disabled = true;
+      $('stopBtn').style.display = 'inline-flex';
+      $('progBox').style.display = 'block';
+      $('progLabel').textContent = 'Processing video…';
+      $('progPct').textContent = '0%';
+      $('barFill').style.width = '0%';
+      $('progMsg').textContent = 'Playing video through watermark cleaner (real-time for audio sync)…';
+
+      // Seek to start cleanly
+      await new Promise(resolve => {
+        if (srcVideo.currentTime < 0.02) return resolve();
+        const onSeek = () => { srcVideo.removeEventListener('seeked', onSeek); resolve(); };
+        srcVideo.addEventListener('seeked', onSeek);
+        srcVideo.currentTime = 0;
+      });
+
+      const dur = Math.max(0.1, srcVideo.duration || 1);
+      let frameCount = 0;
+
+      recorder.start(250);
+      await srcVideo.play();
+
+      const drawStep = () => {
+        if (stopRequested || srcVideo.ended || srcVideo.paused) {
+          if (recorder.state === 'recording') recorder.stop();
+          srcVideo.pause();
+          return;
         }
+        octx.drawImage(srcVideo, 0, 0, outCanvas.width, outCanvas.height);
+        applyPlanInplace(octx, plan, mode, passes);
+        // Mirror live cleaned preview onto main canvas
+        bctx.drawImage(outCanvas, 0, 0);
+        frameCount++;
+
+        const pct = Math.min(99, Math.round((srcVideo.currentTime / dur) * 100));
+        $('progPct').textContent = `${pct}%`;
+        $('barFill').style.width = `${pct}%`;
+        $('progMsg').textContent = `${srcVideo.currentTime.toFixed(1)}s / ${dur.toFixed(1)}s • ${frameCount} frames cleaned`;
+
+        if ('requestVideoFrameCallback' in srcVideo) {
+          srcVideo.requestVideoFrameCallback(drawStep);
+        } else {
+          requestAnimationFrame(drawStep);
+        }
+      };
+
+      if ('requestVideoFrameCallback' in srcVideo) {
+        srcVideo.requestVideoFrameCallback(drawStep);
+      } else {
+        requestAnimationFrame(drawStep);
       }
-      bctx.putImageData(img, 0, 0);
-      mctx.clearRect(0, 0, w, h);
-      $('dlBtn').href = bg.toDataURL('image/png');
-      $('dlBtn').style.display = 'inline-block';
+
+      srcVideo.onended = () => {
+        if (recorder.state === 'recording') recorder.stop();
+      };
+
+      await donePromise;
+      activeRecorder = null;
+      $('stopBtn').style.display = 'none';
+      $('runBtn').disabled = false;
+
+      const outType = mime.includes('mp4') ? 'video/mp4' : 'video/webm';
+      const outExt = outType === 'video/mp4' ? 'mp4' : 'webm';
+      const blob = new Blob(chunks, { type: outType });
+
+      $('progLabel').textContent = 'Done!';
+      $('progPct').textContent = '100%';
+      $('barFill').style.width = '100%';
+      $('progMsg').textContent = `Saved ${frameCount} cleaned frames (${(blob.size / 1024 / 1024).toFixed(2)} MB .${outExt}).`;
+      setResultBlob(blob, true, `${origFileName}_clean.${outExt}`);
+    }
+
+    $('stopBtn').onclick = () => {
+      stopRequested = true;
+      srcVideo.pause();
+      if (activeRecorder && activeRecorder.state === 'recording') activeRecorder.stop();
+    };
+
+    $('runBtn').onclick = async () => {
+      if (!mediaType) return;
+      const plan = compileMaskPlan();
+      if (!plan) {
+        alert('Paint over the watermark with Brush/Box or click a Corner Preset first.');
+        return;
+      }
+      if (mediaType === 'image') {
+        await processPhoto(plan);
+      } else {
+        await processVideo(plan);
+      }
     };
   </script>
 </body>

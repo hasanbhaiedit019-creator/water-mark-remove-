@@ -48,10 +48,10 @@ A complete, GitHub-ready **Photo & Video Watermark Remover** that runs directly 
 3. Open the forwarded port **`8000`** link in your browser.
 4. Drag & drop any photo or video, paint over the watermark (or click **Auto-Detect**), adjust settings, click **Remove Watermark**, preview Before/After, and download!
 
-### 3. GitHub Pages (Instant Browser-Only Photo Mode)
+### 3. GitHub Pages (Instant Browser-Only Photo & Video Mode)
 1. Go to **Settings → Pages → Build and deployment**.
 2. Set **Source** to **Deploy from a branch** → branch `main` → folder `/docs`.
-3. Open your live site `https://<username>.github.io/<repo>/` for instant client-side photo cleanup (files never leave your browser).
+3. Open your live site `https://<username>.github.io/<repo>/` for instant client-side **photo & video** cleanup (files never leave your browser; video keeps audio via MediaRecorder).
 
 ---
 
